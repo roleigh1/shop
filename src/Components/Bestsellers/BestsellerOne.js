@@ -14,7 +14,7 @@ export default function BestSeller1() {
     return (
         <MDBContainer fluid className="my-5 text-center">
          
-            <MDBRow>
+            <MDBRow >
                 <MDBCol md='12' lg='4' className="mb-4">
                     <MDBCard>
                         <MDBRipple
