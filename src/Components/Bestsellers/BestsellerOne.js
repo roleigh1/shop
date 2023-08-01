@@ -16,7 +16,7 @@ export default function BestSeller1() {
         <MDBContainer fluid className="my-5 text-center">
          
             <MDBRow>
-                <MDBCol xs={6} md='12' lg='8' className="mb-4">
+                <MDBCol md='12' lg='7' className="mb-4">
                     <MDBCard>
                         <MDBRipple
                         rippleColor="light"
@@ -49,8 +49,8 @@ export default function BestSeller1() {
                          <a href="#!" className="text-reset">
                             <p>Fruits</p>
                          </a>
-                         <h6 className="mb-3">1 kg / €2.99</h6>
-                         <Button startDecorator={<Add />}>Add to cart</Button>
+                         <h6 className="mb-4">1 kg / €2.99</h6>
+                         <Button style={{marginBottom:'2rem'}}  startDecorator={<Add />}>Add to cart</Button>
                         </MDBCardBody>
                     </MDBCard>
                 </MDBCol>
