@@ -4,9 +4,11 @@ import { Row, Col } from 'react-bootstrap';
 import Logo from "../Home/Components/Logo/Logo";
 import BurgerMenu from "../Home/Components/Burger/Menu";
 import Footer from "../Home/Components/Footer/Footer";
-import CartTable from "./CheckoutTable";
-function Checkout() {
+import Cart from "../Home/Components/Cart/Cart";
+import { useCart } from "../CartContext";
 
+export function Checkout() {
+    const {totalValue} = useCart();
 
     return (
         <Container>
@@ -15,21 +17,15 @@ function Checkout() {
                     <Logo />
                 </Col>
                 <Col xs="auto" className='d-flex mt-5' >
+                    <Cart />
                     <BurgerMenu />
                 </Col>
             </Row>
-            <Row className="w-100">
-                <CartTable />
-
-            </Row>
-
-            <Row style={{ marginTop: '6rem' }} className="">
-
-                <Footer />
-
-
+            <Row> 
+                <Col>
+                 <h2>{totalValue}</h2>
+                </Col>
             </Row>
         </Container>
     )
 }
-export default Checkout; 
