@@ -15,7 +15,7 @@ const ContactForm = () => {
       message: message.value,
     };
     console.log(details)
-    let response = await fetch("http://localhost:4242/api/contact", {
+    let response = await fetch("http://185.211.61.155:4242/api/contact", {
       method: "POST",
       headers: {
         "Content-Type": "application/json;charset=utf-8",

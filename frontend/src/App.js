@@ -21,44 +21,42 @@ function App() {
 
   const api_base_url = process.env.REACT_APP_API_BASEURL;
 
-  const fetchInfo = async () => {
-      try {
-          const res = await fetch(api_base_url  + "/CardInfos");
-          const data = await res.json();
-          setInfos(data.result);
-      } catch (error) {
-          console.error('Error fetching CardInfos:', error);
-      }
-  }
-  
-  const fetchItems = async () => {
-      try {
-          const res = await fetch(api_base_url  + "/BestsellerItems");
-          const data = await res.json();
-          setItems(data.result);
-      } catch (error) {
-          console.error('Error fetching BestsellerItems:', error);
-      }
-  }
-  
-  const fetchProducts = async () => {
-      try {
-          const res = await fetch(api_base_url  + "/Products");
-          const data = await res.json();
-          setProducts(data.result);
-      } catch (error) {
-          console.error('Error fetching Products:', error);
-      }
-  }
-
-
   useEffect(() => {
-    fetchInfo()
-    fetchItems()
-    fetchProducts()
-    console.log("Infos:",infos);
-  },[])
+    const fetchInfo = async () => {
+      try {
+        const res = await fetch(api_base_url + "/CardInfos");
+        const data = await res.json();
+        setInfos(data.result);
+      } catch (error) {
+        console.error('Error fetching CardInfos:', error);
+      }
+    };
 
+    const fetchItems = async () => {
+      try {
+        const res = await fetch(api_base_url + "/BestsellerItems");
+        const data = await res.json();
+        setItems(data.result);
+      } catch (error) {
+        console.error('Error fetching BestsellerItems:', error);
+      }
+    };
+
+    const fetchProducts = async () => {
+      try {
+        const res = await fetch(api_base_url + "/Products");
+        const data = await res.json();
+        setProducts(data.result);
+      } catch (error) {
+        console.error('Error fetching Products:', error);
+      }
+    };
+
+    fetchInfo();
+    fetchItems();
+    fetchProducts();
+
+  }, [api_base_url]);
 
   return (
 
