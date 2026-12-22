@@ -1,179 +1,359 @@
-const nodemailer = require("nodemailer");
-const config = require("../config");
+import nodemailer from "nodemailer";
+import config from "../config.js";
+import fs from "fs/promises";
+import path from "path";
+import { fileURLToPath } from "url";
+import { NewsletterNoneCustomer, User } from "../models/models.js";
 
-function generateEmailTemplate(order, lineItems) {
-  console.log(lineItems, "inEmail");
-  let mysqlFormattedDate = new Date(order.dataValues.pickupdate)
-    .toISOString()
-    .split("T")[0];
-  const [year, month, day] = mysqlFormattedDate.split("-");
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-  const tableRows = lineItems.data
-    .map((item) => {
-      return `
+
+
+const voucherToken = process.env.VOUCHER;
+
+
+const renderTemplate = async (templateName, data = {}) => {
+
+    const templatePath = path.join(
+        __dirname,
+        "emailTemplates",
+        `${templateName}.html`
+    );
+
+    let html = await fs.readFile(templatePath, "utf8");
+
+    for (const [key, value] of Object.entries(data)) {
+        html = html.replaceAll(
+            `{{${key}}}`,
+            String(value)
+        );
+    }
+
+    return html;
+};
+
+
+const sendConfirmationEmail = async ({
+    customerEmail,
+    order,
+    lineItems
+}) => {
+    try {
+        const tableRows = lineItems.data
+            .map((item) => {
+                return `
             <tr>
                 <td>${item.description}</td>
                 <td>${item.quantity}</td>
                 <td>€ ${(item.price.unit_amount / 100).toFixed(2)}</td>
                 <td>€ ${(
-          (item.price.unit_amount / 100) *
-          item.quantity
-        ).toFixed(2)}</td>
+                        (item.price.unit_amount / 100) *
+                        item.quantity
+                    ).toFixed(2)}</td>
             </tr>
         `;
-    })
-    .join("");
+            })
+            .join("");
 
-  // Email template
-  const emailText = `
-  <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-    <title>Email Template</title>
-</head>
-<body style="font-family: 'Montserrat', sans-serif; margin: 0; padding: 20px; background-color: #f7f7f7;">
+        const transporter = nodemailer.createTransport({
+            host: "mail.smtp2go.com",
+            port: 2525,
+            auth: {
+                user: config.smtpUser,
+                pass: config.smtpPass,
+            },
+        });
 
-    <div style="background-color: #ffffff; border: 1px solid #ddd; padding: 20px; max-width: 600px; margin: 40px auto; text-align: center;">
+        const emailText = await renderTemplate("orderConfirmation", {
+            orderNumber: order.dataValues.id,
+            email: order.dataValues.email,
+            tableRows: tableRows,
+            total: order.dataValues.total,
+        });
 
-        <img class="logo" src="https://i.ibb.co/LZCgP2X/logo.png" />
-        <h2 style="color: #333;">Thank you for your order</h2>
+        const mailOptions = {
+            from: "support@grtnereileitner.store",
+            to: email,
+            subject: "Danke für deine Bestellung.",
+            html: emailText,
+            attachments: [
+                {
+                    filename: "logo.png",
+                    path: "./logo.png",
+                    cid: "logo",
+                },
+            ],
+        }
+        transporter.sendMail(mailOptions, (error, info) => {
+            if (error) {
+                error;
+            } else {
+                console.log("Email sent:", info.response);
+                return true;
+            }
+        });
 
-        <section style="margin: 20px 0;">
-            <div>
-                <strong>Invoice Details</strong><br>
-                Order Number: ${order.dataValues.id}<br>
-                ${order.dataValues.email}
-            </div>
-        </section>
+    } catch (error) {
+        console.error(
+            "Error sending Order confirmation mail",
+            error
+        );
 
-        <section style="margin: 20px 0;">
-            <strong>Your order will be ready for pickup on ${day}-${month}-${year}<br>
-            at our location at ${order.dataValues.location} from 07:00 to 12:00.</strong>
-          
-        </section>
-        <hr size="1.5px" color="black" />
-        <table style="width: 100%; margin: 20px 0; border-collapse: collapse; text-align: center;">
-            <tr>
-                <th>Product </th>
-                <th>Quantity</th>
-                <th>Price</th>
-                <th>Total </th>
-            </tr>
-            <tr>
-            <td>
-            ${tableRows}
-            </td>
-    
-            </tr>
-        </table>
-        <strong>Total Price: € ${order.dataValues.total}</strong>
-        <hr size="1.5px" color="black" />
-        <footer style="margin-top: 20px;">
-        <section style="margin: 20px 0;">
-            <h3 style="color: #333;">Gärtnerei Leitner: Fresh Vegetables for Vienna's Markets</h3>
-          
-
-            <p>Nestled in the heart of Simmering, a bustling district in Vienna, blooms a special nursery. Here, shielded from the hustle and bustle of the city, grow crisp salads, aromatic herbs, and colorful vegetables that delight every palate.</p>
-        </section>
-     
-            <div style="text-align: center;">
-            
-                <div>
-                    <p>Vienna, Vie 1110, AT</p>
-                    <p>info@GaertnereiLeitner.com</p>
-                    <p>+01 234 567 88</p>
-                    <p>+01 234 567 89</p>
-                </div>
-            </div>
-        </footer>
-    </div>
-</body>
-</html>
-
-    `;
-
-  return emailText;
-  }
-function sendConfirmationEmail(customerEmail, order, lineItems) {
-  const transporter = nodemailer.createTransport({
-    host: "mail.smtp2go.com",
-    port: 2525,
-    auth: {
-      user: config.smtpUser,
-      pass: config.smtpPass
-    },
-  });
-
-  const emailText = generateEmailTemplate( order, lineItems);
-
-  const mailOptions = {
-    from: "support@grtnereileitner.store",
-    to: customerEmail,
-    subject: "Bestellung bei Gärtnerei Leitner",
-    html: emailText,
-    attachments: [
-      {
-        filename: "logo.png",
-        path: "./logo.png",
-        cid: "logo",
-      },
-    ],
-  };
-
-  transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-      console.log(error);
-    } else {
-      console.log("Email sent:", info.response);
+        return false;
     }
-  });
 }
+
+
 function sendContactMail(req, res) {
-  try {
-    const { name, email, message } = req.body;
+    try {
+        const { name, email, message } = req.body;
 
-
-    const transporter = nodemailer.createTransport({
-      host: "mail.smtp2go.com",
-      port: 2525,
-      auth: {
-      user: config.smtpUser,
-      pass: config.smtpPass
-      },
-    });
-    const mailOptions = {
-      from: "support@grtnereileitner.store",
-      to: "support@grtnereileitner.store",
-      subject: "Contact reqest",
-      html: `<p>Name: ${name}</p>
+        const transporter = nodemailer.createTransport({
+            host: "mail.smtp2go.com",
+            port: 2525,
+            auth: {
+                user: config.smtpUser,
+                pass: config.smtpPass,
+            },
+        });
+        const mailOptions = {
+            from: "support@grtnereileitner.store",
+            to: "support@grtnereileitner.store",
+            subject: "Contact reqest",
+            html: `<p>Name: ${name}</p>
     <p>Email: ${email}</p>
     <p>Message: ${message}</p>`,
-      attachments: [
-        {
-          filename: "logo.png",
-          path: "./logo.png",
-          cid: "logo",
-        },
-      ],
-    };
+            attachments: [
+                {
+                    filename: "logo.png",
+                    path: "./logo.png",
+                    cid: "logo",
+                },
+            ],
+        };
 
-    transporter.sendMail(mailOptions, (error, info) => {
-      if (error) {
-        (error);
-      } else {
-        console.log("Email sent:", info.response);
-      }
-    });
-    res.status(200).json({ message: "sent" });
-  } catch (error) {
-    res.status(400).json({ message: "not send!" });
-    console.error(error, "error in sendContactMail");
-  }
+        transporter.sendMail(mailOptions, (error, info) => {
+            if (error) {
+                error;
+            } else {
+                console.log("Email sent:", info.response);
+            }
+        });
+        res.status(200).json({ message: "sent" });
+    } catch (error) {
+        res.status(400).json({ message: "not send!" });
+        console.error(error, "error in sendContactMail");
+    }
 }
 
-module.exports = { sendConfirmationEmail, sendContactMail };
+
+const sendNewsletterRegMail = async ({
+    email,
+    link
+}) => {
+    try {
+        const transporter = nodemailer.createTransport({
+            host: "mail.smtp2go.com",
+            port: 2525,
+            auth: {
+                user: config.smtpUser,
+                pass: config.smtpPass,
+            },
+        });
+
+        const html = await renderTemplate(
+            "newsletterWelcome",
+            {
+                link,
+            }
+        );
+        const mailOptions = {
+            from: "support@grtnereileitner.store",
+            to: email,
+            subject: "Willkommen! Dein 10% -Gutschein wartet auf dich 🎁",
+            html: html,
+            attachments: [
+                {
+                    filename: "logo.png",
+                    path: "./logo.png",
+                    cid: "logo",
+                },
+            ],
+        }
+        transporter.sendMail(mailOptions, (error, info) => {
+            if (error) {
+                error;
+            } else {
+                console.log("Email sent:", info.response);
+            }
+        });
+
+        return true;
+    } catch (error) {
+        console.error("Error sending Newsletter welcome mail", error);
+
+        return false;
+    }
+}
+
+
+const newsletterReg = async (req, res) => {
+    try {
+
+
+        const { mail } = req.body;
+
+        if (!mail) {
+            return res.status(400).json({
+                message: "Email-Adresse fehlt",
+            });
+        }
+        const hasAccountAndSubscribed = await User.findOne({
+            where: {
+                email: mail,
+            },
+            attributes: ["newsletter"],
+            raw: true,
+        });
+        if (hasAccountAndSubscribed) {
+            if (hasAccountAndSubscribed.newsletter === 1) {
+                return res.status(409).json({
+                    message:
+                        "Du bist schon für den Newsletter angemeldet, den Status kannst du in deinem Account unter Meine Daten ändern",
+                });
+            }
+            if (hasAccountAndSubscribed.newsletter === 0) {
+                await User.update(
+                    {
+                        newsletter: 1,
+                    },
+                    {
+                        where: {
+                            email: mail,
+                        },
+                    }
+                );
+                const link = `https://grtnereileitner.store/#/redeem?voucher=${voucherToken}`
+                sendNewsletterRegMail({
+                    email: mail,
+                    link
+                });
+                return res.status(200).json({
+                    message:
+                        "Du wurdest erfolgreich für unseren Newsletter angemeldet. Deinen Gutschein erhältst du in Kürze per E-Mail.",
+                });
+
+
+            }
+        } else {
+            const isNewsletterSubscribed = await NewsletterNoneCustomer.findOne({
+                where: {
+                    email: mail,
+                },
+            });
+            if (isNewsletterSubscribed) {
+                return res.status(409).json({
+                    message: "Du bist schon für den Newsletter angemeldet.",
+                });
+            }
+
+            const registration = await NewsletterNoneCustomer.create({
+                email: mail,
+                newsletter: 1,
+            });
+            if (registration) {
+                const link = `https://grtnereileitner.store/#/redeem?voucher=${voucherToken}`
+                await sendNewsletterRegMail({
+                    email: mail,
+                    link
+                });
+
+
+                return res.status(200).json({
+                    message:
+                        "Du wurdest erfolgreich für unseren Newsletter angemeldet. Deinen Gutschein erhältst du in Kürze per E-Mail.",
+                });
+
+
+            }
+        }
+    } catch (error) {
+        console.error("Error at Newsletter reg.", error);
+        return res.status(500).json({
+            message: error,
+        });
+    }
+};
+
+
+const sendPasswordForgottenMail = async ({
+    mail,
+    firstName,
+    link
+}) => {
+    try {
+        const transporter = nodemailer.createTransport({
+            host: "mail.smtp2go.com",
+            port: 2525,
+            auth: {
+                user: config.smtpUser,
+                pass: config.smtpPass,
+            },
+        });
+        const html = await renderTemplate(
+            "passwordReset",
+            {
+                firstName,
+                link,
+            }
+        );
+
+        const mailOptions = {
+            from: "support@grtnereileitner.store",
+            to: mail,
+            subject: "Dein Link zum Zurücksetzen des Passworts",
+            html: html,
+            attachments: [
+                {
+                    filename: "logo.png",
+                    path: "./logo.png",
+                    cid: "logo",
+                },
+            ],
+        }
+        transporter.sendMail(mailOptions, (error, info) => {
+            if (error) {
+                error;
+            } else {
+                console.log("Email sent:", info.response);
+            }
+        });
+
+
+        return true;
+
+    } catch (error) {
+        console.error("Error sending password-forgotten mail", error)
+
+        return false;
+
+    }
+
+}
+
+
+const PasswordChangedMail = async (req, res) => {
+    try {
+
+    } catch (error) {
+        console.error("Error sending Password-change success Mail.", error);
+    }
+}
+export {
+    sendConfirmationEmail,
+    sendContactMail,
+    newsletterReg,
+    sendPasswordForgottenMail
+
+};

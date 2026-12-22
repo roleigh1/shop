@@ -1,6 +1,6 @@
-const { VoucherLink, Voucher, ProductsDB
-     
- } = require("../models/models");
+const { VoucherLink, Voucher, ProductsDB, VoucherUsage
+
+} = require("../models/models");
 const moment = require("moment");
 
 const expiredContent = {
@@ -139,9 +139,17 @@ const voucherCart = async (req, res) => {
 
 const voucherApply = async (req, res) => {
     try {
-        const { token, cart } = req.body;
+        const { token, cart, email } = req.body;
         if (!token || !cart || !Array.isArray(cart)) {
             return res.status(400).json({ message: "Invalid request data" });
+        }
+        const userHasVoucherAlready = await VoucherUsage.findOne({
+            where: {
+                mailAdress: email
+            }
+        })
+        if (userHasVoucherAlready) {
+            return res.status(400).json({ message: "Voucher Already Used" });
         }
         const voucherLink = await VoucherLink.findOne({
             where: { redeemToken: token },
@@ -158,12 +166,10 @@ const voucherApply = async (req, res) => {
             return res.status(400).json({ message: "Voucher expired" });
         }
         const voucherData = await Voucher.findByPk(voucherLink.voucherId);
-        const voucher = voucherData.toJSON(); 
+        const voucher = voucherData.toJSON();
         if (!voucher) {
             return res.status(404).json({ message: "Voucher data not found" });
         }
-
-
         if (
             Number(voucher.CURRENTREDEMPTIONS) >=
             Number(voucher.MAXREDEMPTIONS)
@@ -205,7 +211,7 @@ const voucherApply = async (req, res) => {
             const item = productsWithQuantity.find(
                 (i) => i.name === voucher.discountedgroup
             );
-            console.log("item",item); 
+            console.log("item", item);
 
             if (!item) {
                 return res
@@ -220,11 +226,11 @@ const voucherApply = async (req, res) => {
         }
 
         else if (voucher.vouchertype === "category") {
-    
+
             const items = productsWithQuantity.filter(
                 (i) => i.type === voucher.discountedgroup
             );
-            
+
             console.log(items)
             if (items.length === 0) {
                 return res

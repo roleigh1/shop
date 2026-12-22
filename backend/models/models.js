@@ -9,7 +9,7 @@ const sequelize = new Sequelize(
     host: process.env.MYSQL_HOST,
     port: "3306",
     dialect: "mysql",
-    timezone: "+00:00",
+   timezone: "Europe/Vienna",
 
     logging: (msg) => {
       console.log(`[Sequelize] ${msg}`);
@@ -89,31 +89,104 @@ const ProductsDB = sequelize.define(
       type: DataTypes.STRING,
       allowNull: false,
     },
-   
+
   },
   {
     tableName: "products",
   }
 );
 
-
-const Faq = sequelize.define("Faq", {
+const User = sequelize.define(
+  "User",
+  {
     id: {
-        type: DataTypes.INTEGER,
-        primaryKey: true,
-        autoIncrement: true,
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+      allowNull: false,
     },
-    question: {
-        type: DataTypes.STRING,
-        allowNull: false,
+
+    email: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      unique: true,
     },
-    answer: {
-        type: DataTypes.TEXT,
-        allowNull: false,
+
+    password: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
     },
+
+    firstName: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+
+    lastName: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+
+    street: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    phone: {
+      type: DataTypes.STRING(50),
+      allowNull: false
+    },
+    plz: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+    },
+
+    city: {
+      type: DataTypes.STRING(70),
+      allowNull: false,
+    },
+
+    country: {
+      type: DataTypes.STRING(70),
+      allowNull: false,
+    },
+
+    resetPasswordToken: {
+      type: DataTypes.STRING(70),
+      allowNull: true
+    },
+    resetPasswordExpires: {
+      type: DataTypes.DATE, 
+      allowNull: true,
+    },
+    newsletter: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+    },
+
+
+  },
+  {
+    tableName: "users",
+    timestamps: true,
+  }
+);
+const Faq = sequelize.define("Faq", {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
+  },
+  question: {
+    type: DataTypes.STRING,
+    allowNull: false,
+  },
+  answer: {
+    type: DataTypes.TEXT,
+    allowNull: false,
+  },
 }, {
-    tableName: "Faq",
-    timestamps: true, 
+  tableName: "Faq",
+  timestamps: true,
 });
 
 
@@ -121,29 +194,57 @@ const Order = sequelize.define(
   "Order",
   {
     email: {
-      type: Sequelize.DataTypes.STRING,
+      type: Sequelize.DataTypes.STRING(255),
       allowNull: false,
     },
     item: {
-      type: Sequelize.DataTypes.STRING,
+      type: Sequelize.DataTypes.STRING(255),
       allowNull: false,
     },
     total: {
-      type: Sequelize.DataTypes.FLOAT,
+      type: Sequelize.DataTypes.INTEGER,
       allowNull: false,
     },
-    pickupdate: {
-      type: Sequelize.DataTypes.DATE,
-      allowNull: false,
+    firstName: {
+      type: Sequelize.DataTypes.STRING(45),
+      allowNull: true,
     },
-    location: {
+    lastName: {
+      type: Sequelize.DataTypes.STRING(100),
+      allowNull: true,
+    },
+    street: {
+      type: Sequelize.DataTypes.STRING(255),
+      allowNull: true,
+    },
+    plz: {
+      type: Sequelize.DataTypes.STRING(45),
+      allowNull: true,
+    },
+    country: {
+      type: Sequelize.DataTypes.STRING(100),
+      allowNull: true,
+    },
+    phone: {
+      type: Sequelize.DataTypes.STRING(45),
+      allowNull: true,
+    },
+    cid: {
+      type: Sequelize.DataTypes.INTEGER,
+      allowNull: true,
+    },
+    shipped: {
+      type: Sequelize.DataTypes.BOOLEAN,
+      allowNull: false
+    },
+    city: {
       type: Sequelize.DataTypes.STRING,
-      allowNull: false,
-    },
+      allowNull: false
+    }
   },
   {
     tableName: "orders",
-    timestamps: "true",
+    timestamps: true,
   }
 );
 const BannerData = sequelize.define(
@@ -278,16 +379,282 @@ const VoucherLink = sequelize.define(
 
 )
 
+const FinishedOrders = sequelize.define(
+  "Finishedorders",
+  {
+    email: {
+      type: Sequelize.DataTypes.STRING(255),
+      allowNull: false,
+    },
+    item: {
+      type: Sequelize.DataTypes.STRING(255),
+      allowNull: false,
+    },
+    total: {
+      type: Sequelize.DataTypes.INTEGER,
+      allowNull: false,
+    },
+    firstName: {
+      type: Sequelize.DataTypes.STRING(45),
+      allowNull: true,
+    },
+    lastName: {
+      type: Sequelize.DataTypes.STRING(100),
+      allowNull: true,
+    },
+    street: {
+      type: Sequelize.DataTypes.STRING(255),
+      allowNull: true,
+    },
+    plz: {
+      type: Sequelize.DataTypes.STRING(45),
+      allowNull: true,
+    },
+    country: {
+      type: Sequelize.DataTypes.STRING(100),
+      allowNull: true,
+    },
+    phone: {
+      type: Sequelize.DataTypes.STRING(45),
+      allowNull: true,
+    },
+    cid: {
+      type: Sequelize.DataTypes.INTEGER,
+      allowNull: true,
+    },
+  },
+  {
+    tableName: "finishedorders",
+    timestamps: true,
+  }
+);
 
+
+const BillingAddress = sequelize.define("BillingAddress", {
+  id: {
+    type: DataTypes.INTEGER,
+    autoIncrement: true,
+    primaryKey: true
+  },
+  cid: {
+    type: DataTypes.INTEGER,
+    allowNull: false
+  },
+  firstName: {
+    type: DataTypes.STRING(100),
+    allowNull: false
+  },
+  lastName: {
+    type: DataTypes.STRING(100),
+    allowNull: false
+  },
+  street: {
+    type: DataTypes.STRING(100),
+    allowNull: false
+  },
+  city: {
+    type: DataTypes.STRING(100),
+    allowNull: false
+  },
+  plz: {
+    type: DataTypes.STRING(45),
+    allowNull: false
+  },
+  country: {
+    type: DataTypes.STRING(100),
+    allowNull: false
+  },
+  phone: {
+    type: DataTypes.STRING(50),
+    allowNull: false
+  },
+  orderId: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  }
+}, {
+  tableName: "billingAddress",
+  timestamps: false
+});
+const ShippingAddress = sequelize.define("shippingAdresses", {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
+    allowNull: false
+  },
+  cid: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
+  firstName: {
+    type: DataTypes.STRING(100),
+    allowNull: true
+  },
+  lastName: {
+    type: DataTypes.STRING(100),
+    allowNull: true
+  },
+  street: {
+    type: DataTypes.STRING(100),
+    allowNull: true
+  },
+  country: {
+    type: DataTypes.STRING(100),
+    allowNull: true
+  },
+  city: {
+    type: DataTypes.STRING(100),
+    allowNull: true
+  },
+  plz: {
+    type: DataTypes.STRING(45),
+    allowNull: true
+  },
+  orderId: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  }
+}, {
+  tableName: "shippingAdresses",
+  timestamps: false
+});
+const ProfileImg = sequelize.define(
+  "profileImages",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+      allowNull: false,
+    },
+    cid: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+    image: {
+      type: DataTypes.STRING(255),
+      allowNull: true
+    }
+  },
+  {
+    tableName: "profileImages",
+    timestamps: true,
+  }
+
+)
+const Wishlist = sequelize.define(
+  "Wishlist",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+      allowNull: false,
+    },
+
+    cid: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+
+    productId: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+  },
+  {
+    tableName: "wishlist",
+    timestamps: true,
+  }
+
+);
+const NewsletterNoneCustomer = sequelize.define(
+  "NewsletterNoneCustomer",
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      allowNull: false,
+      autoIncrement: true,
+    },
+
+    email: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+
+    newsletter: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+  },
+  {
+    tableName: "newsletterNoneCustomer",
+    timestamps: true,
+  }
+);
+
+const VoucherUsage = sequelize.define("VoucherUsage", {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
+    allowNull: false
+  },
+
+  voucherID: {
+    type: DataTypes.INTEGER,
+    allowNull: false
+  },
+
+  mailAdress: {
+    type: DataTypes.STRING(255),
+    allowNull: false
+  },
+},
+  {
+    tableName: "VoucherUsage",
+    timestamps: true,
+  }
+
+);
 
 module.exports = {
-
+  NewsletterNoneCustomer,
   BannerData,
   SeasonCardsDB,
   ProductsDB,
   Order,
   Voucher,
   VoucherLink,
-  Faq
+  Faq,
+  User,
+  FinishedOrders,
+  BillingAddress,
+  ShippingAddress,
+  Wishlist,
+  ProfileImg,
+  VoucherUsage
 
 };

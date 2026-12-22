@@ -9,12 +9,12 @@ export default function Price({handlePriceChange}) {
 
   return (
     <div>
-      <h2 className="sidebar-title -mb-3 text-sm sm:text-lg">Price</h2>
+      <h2 className="sidebar-title -mb-3 text-sm sm:text-lg">Preis</h2>
       <div className=" price-title ">
         <Input
           handleChange={handlePriceChange}
           value="All"
-          title="All"
+          title="Alle"
           name="price"
         />
         <Input

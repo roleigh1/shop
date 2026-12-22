@@ -7,36 +7,36 @@ export default function Category({handleCategoryChange}) {
 
   return (
     <div>
-      <h2 className="sidebar-title  text-sm sm:text-lg">Category</h2>
+      <h2 className="sidebar-title  text-sm sm:text-lg">Kategorien</h2>
       <div>
         <Input
           handleChange={handleCategoryChange}
           value="All"
-          title="All"
+          title="Alle"
           name="category"
         />
         <Input
                handleChange={handleCategoryChange}
-          value="Fruits"
+          value="Früchte"
           title="Fruits"
           name="category"
         />
         <Input
                handleChange={handleCategoryChange}
-          value="Vegetables"
-          title="Vegetables"
+          value="Gemüse"
+          title="Gemüse"
           name="category"
         />
         <Input
               handleChange={handleCategoryChange}
-          value="Herbs"
-          title="Herbs"
+          value="Kräuter"
+          title="Kräuter"
           name="category"
         />
         <Input
              handleChange={handleCategoryChange}
-          value="Mushrooms"
-          title="Mushrooms"
+          value="Pilze"
+          title="Pilze"
           name="category"
         />
       </div>

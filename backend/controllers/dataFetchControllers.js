@@ -30,16 +30,16 @@ const getContent = async (req, res) => {
           delete productFilter.price;
         }
 
-        if (selectedCategory === "Fruits") {
+        if (selectedCategory === "Früchte") {
           productFilter.type = {
-            [Op.eq]: "Fruits",
+            [Op.eq]: "Früchte",
           };
-        } else if (selectedCategory === "Vegetables") {
-          productFilter.type = { [Op.eq]: "Vegetables" };
-        } else if (selectedCategory === "Mushrooms") {
-          productFilter.type = { [Op.eq]: "Mushrooms" };
-        } else if (selectedCategory === "Herbs") {
-          productFilter.type = { [Op.eq]: "Herbs" };
+        } else if (selectedCategory === "Gemüse") {
+          productFilter.type = { [Op.eq]: "Gemüse" };
+        } else if (selectedCategory === "Pilze") {
+          productFilter.type = { [Op.eq]: "Pilze" };
+        } else if (selectedCategory === "Kräuter") {
+          productFilter.type = { [Op.eq]: "Kräuter" };
         } else if (selectedCategory === "All") {
           delete productFilter.type;
         }

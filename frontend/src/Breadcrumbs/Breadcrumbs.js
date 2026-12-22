@@ -27,14 +27,14 @@ export default function Breadcrumbs({ detailsItem }) {
 
   return (
     <nav aria-label="breadcrumb" className="w-full">
-      <ol className="flex w-full flex-wrap items-center rounded-md px-4 py-2">
+      <ol className="flex w-full flex-wrap items-center  rounded-md px-4 py-2">
         {breadCrumbArr.map((item, index) => (
-          <li key={index} className="flex cursor-pointer items-center text-sm text-slate-500 transition-colors duration-300">
+          <li key={index} className="flex cursor-pointer items-center text-xl text-slate-500 transition-colors duration-300">
             {index === 0 ? (
               <Link to={item.to}>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-4 w-4 text-slate-800 hover:text-slate-500 transition-colors duration-200"
+                  className="h-6 w-6 text-slate-800 hover:text-slate-500 transition-colors duration-200"
                   viewBox="0 0 20 20"
                   fill="currentColor"
                 >
