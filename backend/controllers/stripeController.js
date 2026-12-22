@@ -2,13 +2,14 @@ const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { ProductsDB, Voucher, VoucherLink } = require("../models/models");
 const moment = require("moment");
 const inserController = require("./insertController");
+const jwt = require("jsonwebtoken");
+
 
 const Decimal = require("decimal.js");
-const YOUR_DOMAIN = "http://localhost:3000/#/";
+const YOUR_DOMAIN = "https://grtnereileitner.store/#/";
 
 
-let selectedDate = null;
-let selectedLocation;
+
 const calculateDiscountedPrice = async (voucherToken, cart) => {
   try {
     const VoucherLinkData = await VoucherLink.findOne({
@@ -100,37 +101,30 @@ const calculateDiscountedPrice = async (voucherToken, cart) => {
 }
 const createCheckoutSession = async (req, res) => {
   try {
-    const { cart, voucherToken } = req.body;
+    const { cart, voucherToken, profile, token } = req.body;
 
-    console.log(req.body);
+    console.log("cart", cart);
 
-    const selectLocation = req.body.selectLocation;
-    let pickupdate = req.body.selectedDate;
-    selectedDate = pickupdate.toString();
 
-    selectedLocation = selectLocation;
 
     if (!cart) {
       return res.status(400).json({ error: " Cart not found" });
     }
-
-    if (!selectLocation) {
-      return res.status(400).json({ error: "Location not selected" });
-    }
-    if (!pickupdate) {
-      return res.status(400).json({ error: `'Pickup Date not selected` });
+    if (!profile) {
+      return res.status(400).json({ error: "Shopping data not in backend" })
     }
 
     const cartDb = await ProductsDB.findAll({
       where: {
-        id: cart.map((item) => item.id)
+        name: cart.map((item) => item.name)
       },
       attributes: ["id", "price", "name", "sales", "type"]
     })
     const cartData = cartDb.map(prod => prod.toJSON());
 
+
     let newCartWithQantity = cartData.map(item => {
-      const product = cart.find(prod => prod.id === item.id);
+      const product = cart.find(prod => prod.name === item.name);
       return {
         ...item,
         quantity: product ? product.quantity : 0,
@@ -138,12 +132,21 @@ const createCheckoutSession = async (req, res) => {
       }
     })
 
-    
+    let userId = null;
+    if (token) {
+      const decoded = jwt.verify(
+        token,
+        process.env.JWT_TOKEN
+      );
+
+      userId = decoded.id;
+      console.log(userId);
+    }
     if (voucherToken) {
       const discountedPrice = await calculateDiscountedPrice(voucherToken, newCartWithQantity);
 
       newCartWithQantity = discountedPrice;
-    } 
+    }
     const line_items = newCartWithQantity.map((item) => {
       const unitAmount = new Decimal(item.price).mul(100).toNumber();
       return {
@@ -151,21 +154,55 @@ const createCheckoutSession = async (req, res) => {
           currency: "eur",
           product_data: {
             name: item.name,
+
           },
           unit_amount: unitAmount,
         },
         quantity: item.quantity,
-        category: item.type
+        category: item.type,
+
 
       };
     });
-
+    console.log("lineItems", line_items);
     const cleanedLineItems = line_items.map(({ category, ...rest }) => rest);
+
     const session = await stripe.checkout.sessions.create({
       line_items: cleanedLineItems,
+
+
+      shipping_address_collection: {
+        allowed_countries: ["AT"],
+      },
+
+   
+      shipping_options: [
+        {
+          shipping_rate_data: {
+            type: "fixed_amount",
+            fixed_amount: {
+              amount: 490,
+              currency: "eur",
+            },
+            display_name: "Versand",
+          },
+        },
+      ],
+
       mode: "payment",
+
       success_url: `${YOUR_DOMAIN}?success=true`,
       cancel_url: `${YOUR_DOMAIN}?canceled=true`,
+
+      metadata: {
+        profile: JSON.stringify(profile),
+        ...(userId && {
+          userId: userId
+        }),
+        ...(voucherToken && {
+          voucherToken: voucherToken
+        })
+      }
     });
     res.json({ url: session.url });
   } catch (error) {
@@ -189,19 +226,19 @@ const handleWebhook = async (request, response) => {
       case "checkout.session.completed":
         try {
           const session = event.data.object;
-          const customerEmail = session.customer_details.email;
-          const customerName = session.customer_details.name;
+          const userId = session.metadata.userId;
           const totalAmount = session.amount_total / 100;
-       
-         
+          const profile = JSON.parse(session.metadata.profile);
+          const voucherToken = session.metadata.voucherToken;
+
           inserController.insertRecord(
 
             session,
-            customerEmail,
-            customerName,
             totalAmount,
-            selectedLocation,
-            selectedDate
+            profile,
+            userId || null,
+            voucherToken || null,
+
           );
           console.log("inserted");
         } catch (error) {
